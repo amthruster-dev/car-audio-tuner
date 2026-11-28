@@ -21,10 +21,10 @@ public class TunerMeterView extends View {
     private float displayedCents = 0f;
     private ValueAnimator animator;
 
-    private final Paint arcPaint = new Paint(Paint.ANTIALIAS_FLAG);
-    private final Paint needlePaint = new Paint(Paint.ANTIALIAS_FLAG);
-    private final Paint tickPaint = new Paint(Paint.ANTIALIAS_FLAG);
-    private final Paint centerPaint = new Paint(Paint.ANTIALIAS_FLAG);
+    private final Paint arcPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint needlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint tickPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint centerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public TunerMeterView(Context context, AttributeSet attrs) {
         super(context, attrs);
