@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.CarTuner" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">#FF3B30</item>
+        <item name="colorPrimaryDark">#1A1A1A</item>
+        <item name="android:windowBackground">#121212</item>
+    </style>
+</resources>
