@@ -7,6 +7,7 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -25,6 +26,8 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
     private TextView permissionText;
     private EditText targetFreqInput;
     private Button playButton;
+    private ProgressBar micLevelBar;
+    private TextView micLevelStatus;
 
     private volatile double targetFreq = 100.0;
 
@@ -39,6 +42,8 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
         permissionText = findViewById(R.id.permissionText);
         targetFreqInput = findViewById(R.id.targetFreqInput);
         playButton = findViewById(R.id.playButton);
+        micLevelBar = findViewById(R.id.micLevelBar);
+        micLevelStatus = findViewById(R.id.micLevelStatus);
 
         targetFreqInput.addTextChangedListener(new TextWatcher() {
             @Override
@@ -116,6 +121,8 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
     @Override
     public void onPitchDetected(double freqHz, double amplitude) {
         runOnUiThread(() -> {
+            updateMicLevel(amplitude);
+
             if (freqHz <= 0) {
                 statusText.setText("LISTENING...");
                 statusText.setTextColor(0xFFAAAAAA);
@@ -139,5 +146,33 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
                 statusText.setTextColor(0xFFFF3B30);
             }
         });
+    }
+
+    // RMS (0.0-1.0) -> 0-100 meter scale. Uses a log mapping so quiet signals
+    // still show visible movement, similar to a real VU meter.
+    private void updateMicLevel(double rms) {
+        int percent;
+        if (rms <= 0.0001) {
+            percent = 0;
+        } else {
+            double db = 20 * Math.log10(rms); // roughly -80 (very quiet) to 0 (full scale)
+            double normalized = (db + 60) / 60.0; // map -60dB..0dB to 0..1
+            percent = (int) Math.round(Math.max(0, Math.min(1, normalized)) * 100);
+        }
+        micLevelBar.setProgress(percent);
+
+        if (percent < 15) {
+            micLevelStatus.setText("TOO QUIET — move closer or raise volume");
+            micLevelStatus.setTextColor(0xFFAAAAAA);
+            micLevelBar.getProgressDrawable().setTint(0xFFAAAAAA);
+        } else if (percent > 90) {
+            micLevelStatus.setText("TOO LOUD — may be clipping");
+            micLevelStatus.setTextColor(0xFFFF3B30);
+            micLevelBar.getProgressDrawable().setTint(0xFFFF3B30);
+        } else {
+            micLevelStatus.setText("GOOD LEVEL");
+            micLevelStatus.setTextColor(0xFF4CD964);
+            micLevelBar.getProgressDrawable().setTint(0xFF4CD964);
+        }
     }
 }
