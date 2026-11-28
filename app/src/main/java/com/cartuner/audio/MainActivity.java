@@ -5,6 +5,7 @@ import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
 
@@ -17,11 +18,13 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
     private static final int REQ_RECORD_AUDIO = 1001;
 
     private PitchDetector pitchDetector;
+    private ToneGenerator toneGenerator;
     private TunerMeterView meterView;
     private TextView statusText;
     private TextView detectedFreqText;
     private TextView permissionText;
     private EditText targetFreqInput;
+    private Button playButton;
 
     private volatile double targetFreq = 100.0;
 
@@ -35,6 +38,7 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
         detectedFreqText = findViewById(R.id.detectedFreqText);
         permissionText = findViewById(R.id.permissionText);
         targetFreqInput = findViewById(R.id.targetFreqInput);
+        playButton = findViewById(R.id.playButton);
 
         targetFreqInput.addTextChangedListener(new TextWatcher() {
             @Override
@@ -47,13 +51,28 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
             public void afterTextChanged(Editable s) {
                 try {
                     double v = Double.parseDouble(s.toString());
-                    if (v > 0) targetFreq = v;
+                    if (v > 0) {
+                        targetFreq = v;
+                        toneGenerator.setFrequency(v);
+                    }
                 } catch (NumberFormatException ignored) {
                 }
             }
         });
 
         pitchDetector = new PitchDetector(this);
+        toneGenerator = new ToneGenerator();
+        toneGenerator.setFrequency(targetFreq);
+
+        playButton.setOnClickListener(v -> {
+            if (toneGenerator.isPlaying()) {
+                toneGenerator.stop();
+                playButton.setText("▶ PLAY TONE");
+            } else {
+                toneGenerator.start();
+                playButton.setText("■ STOP TONE");
+            }
+        });
     }
 
     @Override
@@ -66,6 +85,8 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
     protected void onPause() {
         super.onPause();
         pitchDetector.stop();
+        toneGenerator.stop();
+        playButton.setText("▶ PLAY TONE");
     }
 
     private void checkPermissionAndStart() {
