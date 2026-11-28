@@ -148,29 +148,35 @@ public class MainActivity extends AppCompatActivity implements PitchDetector.Lis
         });
     }
 
-    // RMS (0.0-1.0) -> 0-100 meter scale. Uses a log mapping so quiet signals
-    // still show visible movement, similar to a real VU meter.
+    // RMS (0.0-1.0) -> 0-100 meter scale. Mic input from a car stereo a few
+    // feet away rarely gets near full-scale (0 dB) before distorting, so the
+    // usable range is mapped to -50dB (quiet) .. -10dB (loud/near-clipping)
+    // instead of the full theoretical 0 dB ceiling. That keeps the bar
+    // moving meaningfully across normal listening volumes.
+    private static final double DB_FLOOR = -50.0;
+    private static final double DB_CEILING = -10.0;
+
     private void updateMicLevel(double rms) {
         int percent;
-        if (rms <= 0.0001) {
+        if (rms <= 0.00001) {
             percent = 0;
         } else {
-            double db = 20 * Math.log10(rms); // roughly -80 (very quiet) to 0 (full scale)
-            double normalized = (db + 60) / 60.0; // map -60dB..0dB to 0..1
+            double db = 20 * Math.log10(rms);
+            double normalized = (db - DB_FLOOR) / (DB_CEILING - DB_FLOOR);
             percent = (int) Math.round(Math.max(0, Math.min(1, normalized)) * 100);
         }
         micLevelBar.setProgress(percent);
 
-        if (percent < 15) {
-            micLevelStatus.setText("TOO QUIET — move closer or raise volume");
+        if (percent < 25) {
+            micLevelStatus.setText("TOO QUIET — turn stereo volume up");
             micLevelStatus.setTextColor(0xFFAAAAAA);
             micLevelBar.getProgressDrawable().setTint(0xFFAAAAAA);
-        } else if (percent > 90) {
-            micLevelStatus.setText("TOO LOUD — may be clipping");
+        } else if (percent > 85) {
+            micLevelStatus.setText("TOO LOUD — turn stereo volume down");
             micLevelStatus.setTextColor(0xFFFF3B30);
             micLevelBar.getProgressDrawable().setTint(0xFFFF3B30);
         } else {
-            micLevelStatus.setText("GOOD LEVEL");
+            micLevelStatus.setText("GOOD LEVEL — keep stereo here");
             micLevelStatus.setTextColor(0xFF4CD964);
             micLevelBar.getProgressDrawable().setTint(0xFF4CD964);
         }
